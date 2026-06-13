@@ -33,5 +33,8 @@ Flask · pandas · JS/HTML/CSS
 
 ## What did I learn?
 
-Building the rule engine made the logic of "expert systems" click.
-instead of training a model, you're encoding human reasoning directly as explainable if/else rules and the system can tell you *why* it recommended something.
+Building the filter logic was a good first step toward understanding rule-based reasoning.
+
+## Future?
+
+The next iteration moves this logic into CLIPS, where rules become declarative facts and an inference engine handles matching rather than hand coded if/else chains.
