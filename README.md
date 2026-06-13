@@ -27,7 +27,7 @@ python app.py
 
 Open `http://localhost:5000`.
 
-## Tech stack
+## Technology
 
 Flask · pandas · JS/HTML/CSS
 
