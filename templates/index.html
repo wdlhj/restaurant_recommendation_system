@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Expert System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Restaurant Expert System</h1>
+            <p>Discover your perfect dining experience with intelligent recommendations</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Form Section -->
+            <div class="form-section">
+                <h2>Your Preferences</h2>
+                <form id="preferenceForm" method="POST" action="/recommend">
+                    <!-- Cuisine Type -->
+                    <div class="form-group">
+                        <label for="cuisine">Cuisine Type</label>
+                        <select id="cuisine" name="cuisine" required>
+                            <option value=""> Select Cuisine </option>
+                            {% for c in cuisines %}
+                            <option value="{{ c }}">{{ c|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!--Rating -->
+                    <div class="form-group">
+                        <label for="rating">Rating</label>
+                        <select id="rating" name="rating" required>
+                            <option value=""> Select Rating </option>
+                            <option value="low">Low (2.5+)</option>
+                            <option value="medium">Medium (3.0+)</option>
+                            <option value="high">High (4.0+)</option>
+                        </select>
+                    </div>
+                    <!-- Online Order -->
+                    <div class="form-group">
+                        <label>
+                            Online Order Available?
+                            <input type="checkbox" id="online_order" name="online_order" value="yes">
+                        </label>
+                    </div>
+                    <!-- Table Booking -->
+                    <div class="form-group">
+                        <label>
+                            Table Booking Available?
+                            <input type="checkbox" id="table_booking" name="table_booking" value="yes">
+                        </label>
+                    </div>
+
+
+                    <!-- Area -->
+                    <div class="form-group">
+                        <label for="area">Area / Location</label>
+                        <select id="area" name="area">
+                            <option value=""> Select Area </option>
+                            {% for a in areas %}
+                            <option value="{{ a }}">{{ a|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Budget -->
+                    <div class="form-group">
+                        <label for="budget">Budget (for two people)</label>
+                        <input 
+                            type="number" 
+                            id="budget" 
+                            name="budget" 
+                            min="100" 
+                            max="5000" 
+                            step="50"
+                            placeholder="Enter budget in INR"
+                            required
+                        >
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="button-group">
+                        <button type="submit" class="btn-submit">Find Restaurants</button>
+                        <button type="reset" class="btn-reset">Clear</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section">
+                <h2>Recommendations</h2>
+                <div id="resultsContainer">
+                    <div class="results-placeholder">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <p>Fill in your preferences and click "Find Restaurants" to see recommendations</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Handle form submission
+        document.getElementById('preferenceForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.restaurants && data.restaurants.length > 0) {
+                        let html = '';
+                        data.restaurants.forEach(restaurant => {
+                            html += `
+                                <div class="result-card">
+                                    <div class="result-card-header">
+                                        <div class="result-card-title">${escapeHtml(restaurant.name)}</div>
+                                        <div class="result-card-rating">★ ${restaurant.rating}</div>
+                                    </div>
+                                    <div class="result-card-details">
+                                        <div class="detail-item">
+                                            <div class="detail-label">Type</div>
+                                            <div class="detail-value">${escapeHtml(restaurant.type)}</div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-label">Budget</div>
+                                            <div class="detail-value">₹${restaurant.cost}</div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-label">Cuisines</div>
+                                            <div class="detail-value">${escapeHtml(restaurant.cuisines)}</div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-label">Area</div>
+                                            <div class="detail-value">${escapeHtml(restaurant.area)}</div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-label">Online Order</div>
+                                            <div class="detail-value">${restaurant.online_order}</div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-label">Table Booking</div>
+                                            <div class="detail-value">${restaurant.table_booking}</div>
+                                        </div>
+                                    </div>
+                                    <div class="result-card-explanation">
+                                        <div class="explanation-title">Why This Match?</div>
+                                        <div class="explanation-text">${escapeHtml(restaurant.explanation)}</div>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        resultsContainer.innerHTML = html;
+                    } else {
+                        resultsContainer.innerHTML = `
+                            <div class="no-results">
+                                <h3>No Restaurants Found</h3>
+                                <p>No restaurants match your preferences. Try adjusting your criteria and search again.</p>
+                            </div>
+                        `;
+                    }
+                } else {
+                    resultsContainer.innerHTML = `
+                        <div class="no-results">
+                            <h3>Error</h3>
+                            <p>${escapeHtml(data.message || 'An error occurred. Please try again.')}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <h3>Error</h3>
+                        <p>Failed to fetch recommendations. Please try again.</p>
+                    </div>
+                `;
+                console.error('Error:', error);
+            }
+        });
+
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Made by wdlhj © 2026 | Restaurant Expert System</p>
+    </footer>
+</body>
+</html>
